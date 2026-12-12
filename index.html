@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>АБИССАЛЬ — частная глубоководная станция</title>
+<meta name="description" content="АБИССАЛЬ — частная глубоководная станция и программа экспедиций в Марианской впадине. Погружение от поверхности до 10 935 метров.">
+<meta name="theme-color" content="#04070a">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2304070a'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%237fe3d4' stroke-width='1.5'/%3E%3Cpath d='M16 4v5M16 23v5M4 16h5M23 16h5' stroke='%237fe3d4' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23f0b46a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к содержанию</a>
+
+<div class="scene" aria-hidden="true"><canvas id="scene"></canvas></div>
+<svg class="grain" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <filter id="grain-filter"><feTurbulence type="fractalNoise" baseFrequency=".82" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#grain-filter)"/>
+</svg>
+
+<div class="cursor-dot" aria-hidden="true"></div>
+<div class="cursor-ring" aria-hidden="true"><span>СОНАР</span></div>
+
+<div class="depth-bar" id="depth-bar">
+  <span class="db-depth"><b id="bar-depth">0</b><i>м</i></span>
+  <span class="db-zone" id="bar-zone">ПОВЕРХНОСТЬ</span>
+  <span class="db-values"><span id="bar-pressure">1 атм</span><span id="bar-temp">18,0 °C</span></span>
+</div>
+
+<header class="site-header" id="site-header">
+  <div class="shell header-inner">
+    <a class="brand" href="#top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <circle cx="16" cy="16" r="9.5"/>
+        <path d="M16 2.5v6M16 23.5v6M2.5 16h6M23.5 16h6"/>
+        <circle class="brand-core" cx="16" cy="16" r="2.4"/>
+      </svg>
+      <span class="brand-text">АБИССАЛЬ<small>станция</small></span>
+    </a>
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="#manifest">Манифест</a>
+      <a href="#zone-01">Зоны</a>
+      <a href="#sonar">Сонар</a>
+      <a href="#expeditions">Экспедиции</a>
+      <a href="#crew">Экипаж</a>
+    </nav>
+    <div class="header-actions">
+      <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false" aria-label="Звук выкл. Включить звук">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="sound-label">Звук выкл</span>
+      </button>
+      <a class="btn btn--small magnetic" href="#apply"><span>Запись</span></a>
+    </div>
+  </div>
+</header>
+
+<aside class="depth-rail" aria-label="Приборная шкала глубины">
+  <div class="rail-top"><span class="label">Глубина</span><span class="rail-live"><i></i>онлайн</span></div>
+  <div class="rail-depth"><span id="rail-depth">0</span><span class="rail-unit">м</span></div>
+  <div class="rail-values">
+    <div><span class="label">Давление</span><b id="rail-pressure">1</b><small>атм</small></div>
+    <div><span class="label">Температура</span><b id="rail-temp">18,0</b><small>°C</small></div>
+  </div>
+  <div class="rail-scale" role="list" aria-label="Риски пяти зон">
+    <div class="rail-zone-row" role="listitem" data-rail-zone="0"><span class="rail-pin"></span><span class="rail-zone-name">Поверхность</span><span class="rail-risk">1</span></div>
+    <div class="rail-zone-row" role="listitem" data-rail-zone="1"><span class="rail-pin"></span><span class="rail-zone-name">Сумеречь</span><span class="rail-risk">2</span></div>
+    <div class="rail-zone-row" role="listitem" data-rail-zone="2"><span class="rail-pin"></span><span class="rail-zone-name">Полночь</span><span class="rail-risk">3</span></div>
+    <div class="rail-zone-row" role="listitem" data-rail-zone="3"><span class="rail-pin"></span><span class="rail-zone-name">Бездна</span><span class="rail-risk">4</span></div>
+    <div class="rail-zone-row" role="listitem" data-rail-zone="4"><span class="rail-pin"></span><span class="rail-zone-name">Хадаль</span><span class="rail-risk">5</span></div>
+  </div>
+  <div class="rail-active">
+    <span class="label">Активная зона</span>
+    <strong id="rail-zone">ПОВЕРХНОСТЬ</strong>
+    <span id="rail-risk">риск 1 / 5 · низкий</span>
+  </div>
+</aside>
+
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="shell hero-inner">
+      <div class="hero-meta reveal">
+        <p class="label">Частная глубоководная станция</p>
+        <p class="label hero-coords">11°22′ с. ш. · 142°35′ в. д.</p>
+        <p class="label hero-live"><i></i>Станция на связи</p>
+      </div>
+      <div class="hero-main">
+        <p class="hero-eyebrow reveal">Программа экспедиций / 2027</p>
+        <h1 id="hero-title" class="reveal"><span>АБИССАЛЬ</span></h1>
+        <div class="hero-bottom">
+          <p class="lead reveal">Станция исследует воду от поверхности до дна. Мы строим аппараты, слушаем впадину и берём на борт тех, кому интересно не победить океан, а понять его.</p>
+          <dl class="hero-stats reveal">
+            <div><dt>Глубина</dt><dd><span data-count="10935">10 935</span><small>м</small></dd></div>
+            <div><dt>Давление</dt><dd><span data-count="1100">1 100</span><small>атм</small></dd></div>
+            <div><dt>Температура</dt><dd><span data-count="1.2" data-decimals="1">1,2</span><small>°C</small></dd></div>
+          </dl>
+        </div>
+      </div>
+      <a class="scroll-cue reveal" href="#manifest">
+        <span>Начать погружение</span>
+        <i aria-hidden="true"></i>
+        <span class="mono">0 — 10 935 м</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section manifest" id="manifest" aria-labelledby="manifest-title">
+    <div class="shell">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="idx">00</span><span class="rule" aria-hidden="true"></span>Манифест</p>
+        <h2 id="manifest-title">Глубина — не пространство.<br>Это режим внимания.</h2>
+      </div>
+      <div class="manifest-grid">
+        <p class="manifest-lead reveal">На суше мы привыкли измерять расстояние километрами. В океане важнее другое: сколько света осталось, какое давление держит корпус, как далеко слышно собственный винт.</p>
+        <div class="manifest-copy reveal">
+          <p>«Абиссаль» — частная станция и программа экспедиций в западной части Тихого океана, на северо-западе Марианской впадины. Мы работаем на координатах 11°22′ с. ш. 142°35′ в. д. и не считаем глубину аттракционом. Каждый спуск — несколько часов в тесной кабине и внимательный разговор с тем, что нас не замечает.</p>
+          <p>Наша задача — делать глубоководную науку видимой: показывать маршрут, приборы, людей, ошибки и то, что удалось увидеть. Журналы погружений и архив открываются через восемнадцать месяцев после экспедиции.</p>
+          <a class="text-link" href="#expeditions">Смотреть программы<span class="arr" aria-hidden="true"></span></a>
+        </div>
+        <dl class="manifest-facts reveal">
+          <div><dt>Основана</dt><dd data-count="2019">2019</dd></div>
+          <div><dt>Погружений</dt><dd data-count="47">47</dd></div>
+          <div><dt>Аппаратов</dt><dd data-count="4">4</dd></div>
+          <div><dt>Постоянный состав</dt><dd data-count="5">5</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone zone--surface" id="zone-01" data-depth-anchor="0" aria-labelledby="zone-1-title">
+    <div class="zone-ghost" aria-hidden="true">200</div>
+    <div class="shell">
+      <div class="zone-head reveal">
+        <p class="kicker"><span class="idx">01</span><span class="rule" aria-hidden="true"></span>Поверхность</p>
+        <p class="zone-range">0 — 200 м</p>
+      </div>
+      <div class="zone-grid">
+        <div class="zone-copy reveal">
+          <h2 id="zone-1-title">Слой, в котором океан<br>ещё помнит воздух</h2>
+          <p>Первые двести метров — самые плотные по жизни. Здесь ещё работают волны, ветер и солнечный свет; здесь проходит граница, после которой вода становится другим веществом: холоднее, тяжелее, тише. Мы начинаем каждый спуск с этой полосы, даже если конечная точка — дно.</p>
+          <p>На поверхности станция держит буй и малый аппарат «Ласточка»: он измеряет температуру, солёность и кислород, пока большой аппарат готовится к спуску. В этих данных нет драмы, но они объясняют, почему глубина начинается не сразу.</p>
+          <a class="text-link" href="#sonar">Слушать сигнатуры<span class="arr" aria-hidden="true"></span></a>
+        </div>
+        <div class="zone-side reveal">
+          <dl class="readout">
+            <div><dt>Давление</dt><dd>1 — 21 атм</dd></div>
+            <div><dt>Температура</dt><dd>18 — 12 °C</dd></div>
+            <div><dt>Свет</dt><dd>100 — 1 %</dd></div>
+            <div><dt>Течение</dt><dd>до 0,6 узла</dd></div>
+          </dl>
+          <div class="species">
+            <p class="label">Наблюдаемые виды</p>
+            <ul class="species-list">
+              <li><span>Велес плавучий</span><em>Velephora mirabilis</em><b>80—140 м</b></li>
+              <li><span>Хриза малая</span><em>Chrysa minima</em><b>10—60 м</b></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone zone--reverse" id="zone-02" data-depth-anchor="200" aria-labelledby="zone-2-title">
+    <div class="zone-ghost" aria-hidden="true">1 000</div>
+    <div class="shell">
+      <div class="zone-head reveal">
+        <p class="kicker"><span class="idx">02</span><span class="rule" aria-hidden="true"></span>Сумеречная</p>
+        <p class="zone-range">200 — 1 000 м</p>
+      </div>
+      <div class="zone-grid">
+        <div class="zone-copy reveal">
+          <h2 id="zone-2-title">Здесь свет<br>становится слухом</h2>
+          <p>После двухсот метров синий цвет уходит первым. Глаз перестаёт различать оттенки, зато обостряется всё остальное: вибрация корпуса, щелчки гидрофонов, шорох морского снега о стекло. Сумеречная зона — не граница, а длинный переход, растянутый на восемьсот метров.</p>
+          <p>Мы идём медленно, чтобы не гнать перед собой поток. На этом горизонте встречаются медузы и гребневики; их тела почти прозрачны, и в луче прожектора видна только собственная тень. Наблюдения фиксируются вручную, затем сверяются с архивом.</p>
+          <a class="text-link" href="#sonar">Открыть журнал сонара<span class="arr" aria-hidden="true"></span></a>
+        </div>
+        <div class="zone-side reveal">
+          <dl class="readout">
+            <div><dt>Давление</dt><dd>21 — 101 атм</dd></div>
+            <div><dt>Температура</dt><dd>12 — 4 °C</dd></div>
+            <div><dt>Свет</dt><dd>менее 1 %</dd></div>
+            <div><dt>Видимость</dt><dd>8 — 20 м</dd></div>
+          </dl>
+          <div class="species">
+            <p class="label">Наблюдаемые виды</p>
+            <ul class="species-list">
+              <li><span>Геката пепельная</span><em>Hecatea cinerea</em><b>400—900 м</b></li>
+              <li><span>Орион стеклянный</span><em>Orionella vitrea</em><b>300—800 м</b></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone" id="zone-03" data-depth-anchor="1000" aria-labelledby="zone-3-title">
+    <div class="zone-ghost" aria-hidden="true">4 000</div>
+    <div class="shell">
+      <div class="zone-head reveal">
+        <p class="kicker"><span class="idx">03</span><span class="rule" aria-hidden="true"></span>Полночь</p>
+        <p class="zone-range">1 000 — 4 000 м</p>
+      </div>
+      <div class="zone-grid">
+        <div class="zone-copy reveal">
+          <h2 id="zone-3-title">Свет здесь —<br>частная собственность</h2>
+          <p>Между тысячей и четырьмя тысячами метров не остаётся солнечного света. Всё, что светится, светится само: бактерии, медузы, рыбы, обрывки кожи. Биолюминесценция нужна не для красоты — это сигнал, приманка, предупреждение и, иногда, последняя попытка спрятаться.</p>
+          <p>Спуск в полночь требует дисциплины освещения. Мы гасим прожекторы чаще, чем включаем: резкий свет разрушает поведение животных и делает съёмку бессмысленной. Лучше видеть мало, но видеть настоящее.</p>
+          <a class="text-link" href="#crew">Кто ведёт наблюдение<span class="arr" aria-hidden="true"></span></a>
+        </div>
+        <div class="zone-side reveal">
+          <dl class="readout">
+            <div><dt>Давление</dt><dd>101 — 401 атм</dd></div>
+            <div><dt>Температура</dt><dd>4 — 2 °C</dd></div>
+            <div><dt>Свет</dt><dd>0 %</dd></div>
+            <div><dt>Частота сонара</dt><dd>38—42 кГц</dd></div>
+          </dl>
+          <div class="species">
+            <p class="label">Наблюдаемые виды</p>
+            <ul class="species-list">
+              <li><span>Кальдер фонарный</span><em>Calderichthys lucens</em><b>1 800—3 200 м</b></li>
+              <li><span>Ночная мириада</span><em>Myriada noctis</em><b>1 200—2 900 м</b></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone zone--reverse" id="zone-04" data-depth-anchor="4000" aria-labelledby="zone-4-title">
+    <div class="zone-ghost" aria-hidden="true">6 000</div>
+    <div class="shell">
+      <div class="zone-head reveal">
+        <p class="kicker"><span class="idx">04</span><span class="rule" aria-hidden="true"></span>Бездна</p>
+        <p class="zone-range">4 000 — 6 000 м</p>
+      </div>
+      <div class="zone-grid">
+        <div class="zone-copy reveal">
+          <h2 id="zone-4-title">Дно, которое дышит<br>через трещины</h2>
+          <p>Бездна начинается там, где кончается надежда на солнечный свет. На четырёх тысячах метров вода холодна и почти неподвижна, но дно живёт: через трещины выходит тепло, вокруг жерл растут трубчатые черви, в темноте перемещаются слепые крабы.</p>
+          <p>Для станции это зона точных измерений. Мы картируем жерла, берём пробы жидкости и следим за температурой у стенки. Внешне пейзаж не меняется; изменения видны в приборах и в том, как за год сместились колонии.</p>
+          <a class="text-link" href="#apply">Запросить досье программы<span class="arr" aria-hidden="true"></span></a>
+        </div>
+        <div class="zone-side reveal">
+          <dl class="readout">
+            <div><dt>Давление</dt><dd>401 — 601 атм</dd></div>
+            <div><dt>Температура</dt><dd>2 — 1,5 °C</dd></div>
+            <div><dt>Свет</dt><dd>0 %</dd></div>
+            <div><dt>Грунт</dt><dd>ил, базальт</dd></div>
+          </dl>
+          <div class="species">
+            <p class="label">Наблюдаемые виды</p>
+            <ul class="species-list">
+              <li><span>Атлас трубчатый</span><em>Atlasia tubicola</em><b>3 800—5 200 м</b></li>
+              <li><span>Морфей слепой</span><em>Morphaeus caecus</em><b>4 100—5 600 м</b></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="zone" id="zone-05" data-depth-anchor="6000" aria-labelledby="zone-5-title">
+    <div class="zone-ghost" aria-hidden="true">10 935</div>
+    <div class="shell">
+      <div class="zone-head reveal">
+        <p class="kicker"><span class="idx">05</span><span class="rule" aria-hidden="true"></span>Хадаль</p>
+        <p class="zone-range">6 000 — 10 935 м</p>
+      </div>
+      <div class="zone-grid">
+        <div class="zone-copy reveal">
+          <h2 id="zone-5-title">Предел, в котором<br>нет ничего лишнего</h2>
+          <p>Ниже шести тысяч метров начинается хадаль. Давление достигает тысячи девяноста четырёх атмосфер — примерно тонна на квадратный сантиметр. Океан сжимается, звук уходит дальше, а стук по корпусу возвращается с задержкой, к которой невозможно привыкнуть.</p>
+          <p>Впадина не пуста. В 2019 году камера станции зафиксировала силуэт длиной около двенадцати метров; вид до сих пор не описан. Мы не называем его открытием — слишком мало данных — и продолжаем наблюдение. Возможно, «Странник Хельги» просто проходит мимо.</p>
+          <a class="text-link" href="#sonar">Проверить последнюю запись<span class="arr" aria-hidden="true"></span></a>
+        </div>
+        <div class="zone-side reveal">
+          <dl class="readout">
+            <div><dt>Давление</dt><dd>601 — 1 094 атм</dd></div>
+            <div><dt>Температура</dt><dd>1,5 — 1,2 °C</dd></div>
+            <div><dt>Свет</dt><dd>0 %</dd></div>
+            <div><dt>Глубина станции</dt><dd>10 935 м</dd></div>
+          </dl>
+          <div class="species">
+            <p class="label">Наблюдаемые виды</p>
+            <ul class="species-list">
+              <li><span>Странник Хельги</span><em>Helgichthys maximus</em><b>8 100—10 900 м</b></li>
+              <li><span>Ксенофит хадальный</span><em>Xenophyta hadalis</em><b>7 400—10 200 м</b></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section lab" id="sonar" aria-labelledby="sonar-title">
+    <div class="shell">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="idx">06</span><span class="rule" aria-hidden="true"></span>Сонар-лаборатория</p>
+        <h2 id="sonar-title">Шесть подписей<br>в шуме</h2>
+      </div>
+      <div class="lab-grid">
+        <div class="lab-copy reveal">
+          <p>Сонар показывает не животных, а отражения: плотность, размер, характер движения. Мы собрали шесть сигнатур, с которыми работаем чаще всего. Нажмите или удерживайте поле — импульс разойдётся по сектору, подписи в радиусе проявятся на три секунды.</p>
+          <p class="lab-hint">Клавиатура: <kbd>Enter</kbd> или <kbd>Space</kbd> на поле. Журнал хранится локально в этом браузере.</p>
+        </div>
+        <div class="sonar-status reveal">
+          <span class="label">Найдено</span>
+          <strong><span id="sonar-count">0</span><i>/</i>6</strong>
+          <span id="sonar-status-text" role="status" aria-live="polite">Журнал пуст</span>
+          <button class="text-btn" id="sonar-reset" type="button">Сбросить журнал</button>
+        </div>
+      </div>
+      <div class="sonar-panel reveal">
+        <div class="sonar-meta">
+          <span>Акустическое поле / сектор 7-В</span>
+          <span>42,6 кГц · усиление 0,82</span>
+        </div>
+        <div class="sonar-field" id="sonar-field" tabindex="0" role="group" aria-label="Акустическое поле сонара. Нажмите Enter или Пробел, чтобы отправить импульс из центра." aria-describedby="sonar-help">
+          <svg class="sonar-grid" viewBox="0 0 800 520" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <g class="sonar-rings">
+              <ellipse cx="400" cy="260" rx="118" ry="92"/>
+              <ellipse cx="400" cy="260" rx="236" ry="184"/>
+              <ellipse cx="400" cy="260" rx="354" ry="276"/>
+            </g>
+            <path class="sonar-cross" d="M400 24v472M64 260h672M158 108l484 304M642 108L158 412"/>
+            <g class="sonar-ticks">
+              <path d="M400 8v10M400 502v10M24 260h10M766 260h10M188 76l7 9M605 435l7 9M605 76l-7 9M188 435l-7 9"/>
+            </g>
+          </svg>
+          <div class="sonar-blips" id="sonar-blips" aria-hidden="true"></div>
+          <div class="sonar-origin" aria-hidden="true"></div>
+          <p class="sonar-help" id="sonar-help">Клик / удержание · радиус 1 200 м</p>
+        </div>
+        <div class="sonar-log-wrap">
+          <p class="label">Журнал сигнатур</p>
+          <ol class="sonar-log" id="sonar-log"></ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section expeditions" id="expeditions" aria-labelledby="expeditions-title">
+    <div class="shell">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="idx">07</span><span class="rule" aria-hidden="true"></span>Экспедиции</p>
+        <h2 id="expeditions-title">Три способа<br>уйти под воду</h2>
+      </div>
+      <p class="section-intro reveal">Программы различаются не только глубиной, но и темпом. Выберите ту, к которой готовы физически и профессионально. Перед каждым рейсом — медицинский отбор и две недели подготовки на берегу.</p>
+
+      <div class="exp-list">
+        <article class="exp exp--first reveal">
+          <div class="exp-index"><span>01</span><small>март</small></div>
+          <div class="exp-title">
+            <h3>Слой 0</h3>
+            <p class="exp-sub">Первый честный контакт</p>
+          </div>
+          <div class="exp-depth"><strong>400</strong><span>м · 6 дней</span></div>
+          <div class="exp-body">
+            <p>Шесть дней на границе света. Ежедневные спуски до четырёхсот метров, ночные наблюдения за миграцией, работа с планктонной сетью. Для исследователей, фотографов и тех, кому нужен первый контакт с открытой водой.</p>
+            <dl><div><dt>Даты</dt><dd>9—14 марта 2027</dd></div><div><dt>Группа</dt><dd>6 человек</dd></div><div><dt>Аппарат</dt><dd>«Ласточка»</dd></div></dl>
+            <button class="text-link text-btn magnetic" type="button" data-program="Слой 0 — 400 м">Запросить досье<span class="arr" aria-hidden="true"></span></button>
+          </div>
+        </article>
+
+        <article class="exp exp--second reveal">
+          <div class="exp-index"><span>02</span><small>июнь</small></div>
+          <div class="exp-title">
+            <h3>Тихая середина</h3>
+            <p class="exp-sub">Восемнадцать дней ожидания</p>
+          </div>
+          <div class="exp-depth"><strong>4 200</strong><span>м · 18 дней</span></div>
+          <div class="exp-body">
+            <p>Восемнадцать дней на сумеречном горизонте. Спуски через день до 4 200 метров, акустические записи, биолог, две ночные станции. Половина программы — ожидание и наблюдение. Нужен опыт двух морских экспедиций.</p>
+            <dl><div><dt>Даты</dt><dd>2—19 июня 2027</dd></div><div><dt>Группа</dt><dd>4 человека</dd></div><div><dt>Аппарат</dt><dd>«Мира-4»</dd></div></dl>
+            <button class="text-link text-btn magnetic" type="button" data-program="Тихая середина — 4 200 м">Запросить досье<span class="arr" aria-hidden="true"></span></button>
+          </div>
+        </article>
+
+        <article class="exp exp--third reveal">
+          <div class="exp-index"><span>03</span><small>август</small></div>
+          <div class="exp-title">
+            <h3>Предел</h3>
+            <p class="exp-sub">Нижняя граница впадины</p>
+          </div>
+          <div class="exp-depth"><strong>10 935</strong><span>м · 31 день</span></div>
+          <div class="exp-body">
+            <p>Тридцать один день. Три человека, один аппарат, шесть спусков к нижней границе впадины. Полный медицинский протокол, барокамера и работа с грунтом на 8 600—10 935 метрах. Мест меньше, чем претендентов.</p>
+            <dl><div><dt>Даты</dt><dd>4 августа — 3 сентября 2027</dd></div><div><dt>Группа</dt><dd>3 человека</dd></div><div><dt>Аппарат</dt><dd>«Абиссаль-1»</dd></div></dl>
+            <button class="text-link text-btn magnetic" type="button" data-program="Предел — 10 935 м">Запросить досье<span class="arr" aria-hidden="true"></span></button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section crew" id="crew" aria-labelledby="crew-title">
+    <div class="shell">
+      <div class="section-head reveal">
+        <p class="kicker"><span class="idx">08</span><span class="rule" aria-hidden="true"></span>Экипаж</p>
+        <h2 id="crew-title">Люди, которые<br>слушают тишину</h2>
+      </div>
+      <p class="section-intro reveal">Постоянный состав станции — пять человек. На рейсах к ним присоединяются пилоты, инженеры и научные волонтёры.</p>
+      <ul class="crew-list">
+        <li class="reveal">
+          <span class="crew-num">01</span>
+          <div class="crew-name"><h3>Ирина Соболь</h3><p>руководитель программы</p></div>
+          <p class="crew-bio">14 лет в экспедициях. Отвечает за маршрут, разрешения и результат.</p>
+          <blockquote>«Хороший спуск — тот, после которого остаётся вопрос».</blockquote>
+        </li>
+        <li class="reveal">
+          <span class="crew-num">02</span>
+          <div class="crew-name"><h3>Дан Лебедев</h3><p>пилот «Мира-4»</p></div>
+          <p class="crew-bio">214 погружений. Сажает аппарат так, чтобы не поднять облако ила.</p>
+          <blockquote>«На дне нет горизонта. Есть только курс и расход».</blockquote>
+        </li>
+        <li class="reveal">
+          <span class="crew-num">03</span>
+          <div class="crew-name"><h3>Майя Ковач</h3><p>морской биолог</p></div>
+          <p class="crew-bio">Куратор шести сигнатур сонара. Описывает встречи и ведёт архив видов.</p>
+          <blockquote>«Мне интересны не рекорды, а повторяемость».</blockquote>
+        </li>
+        <li class="reveal">
+          <span class="crew-num">04</span>
+          <div class="crew-name"><h3>Тимур Аскеров</h3><p>акустик</p></div>
+          <p class="crew-bio">Собирает звук впадины: винты, землетрясения, китов и неизвестные щелчки.</p>
+          <blockquote>«Тишина здесь тоже имеет спектр».</blockquote>
+        </li>
+        <li class="reveal">
+          <span class="crew-num">05</span>
+          <div class="crew-name"><h3>Вера Одинцова</h3><p>врач-физиолог</p></div>
+          <p class="crew-bio">Следит за дыханием, сном и давлением экипажа. Умеет говорить «нет» капитану.</p>
+          <blockquote>«Организм не знает, что такое 10 935. Он знает только нагрузку».</blockquote>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section faq" id="faq" aria-labelledby="faq-title">
+    <div class="shell">
+      <div class="faq-grid">
+        <div class="faq-head reveal">
+          <p class="kicker"><span class="idx">09</span><span class="rule" aria-hidden="true"></span>Вопросы</p>
+          <h2 id="faq-title">Перед тем<br>как спускаться</h2>
+          <p class="section-intro">Короткие ответы на то, что спрашивают до первого разговора. Остальное — на берегу, с документами в руках.</p>
+        </div>
+        <div class="faq-list reveal">
+          <div class="faq-item">
+            <h3 class="faq-q"><button type="button" aria-expanded="false" aria-controls="faq-a1" id="faq-b1">Как проходит подготовка к спуску<span class="faq-mark" aria-hidden="true"></span></button></h3>
+            <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-b1" inert><div><p>Две недели на берегу: барокамера, дыхание, аварийные процедуры. Перед каждым погружением — медосмотр и проверка гидравлики. При любом сомнении спуск отменяется.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-q"><button type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-b2">Насколько это безопасно<span class="faq-mark" aria-hidden="true"></span></button></h3>
+            <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-b2" inert><div><p>Аппараты сертифицированы по протоколу станции и проверяются после каждого рейса. За семь лет — 47 погружений без аварий. Полной гарантии нет: есть подготовка, резервирование систем и право сказать «нет».</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-q"><button type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-b3">Кто может участвовать<span class="faq-mark" aria-hidden="true"></span></button></h3>
+            <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-b3" inert><div><p>Совершеннолетние после медотбора. До 400 метров достаточно базовой подготовки; для «Тихой середины» нужен опыт двух экспедиций; для «Предела» — действующий допуск.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-q"><button type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-b4">Что видно на глубине<span class="faq-mark" aria-hidden="true"></span></button></h3>
+            <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-b4" inert><div><p>Меньше, чем в фильмах, и больше, чем ожидаешь. Свет, снег, прозрачные тела, внезапные движения. Всё, что вы увидите, существует независимо от камеры.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-q"><button type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-b5">Как поддерживается связь<span class="faq-mark" aria-hidden="true"></span></button></h3>
+            <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-b5" inert><div><p>Гидроакустический канал передаёт короткие пакеты: курс, глубину, состояние систем. На больших глубинах задержка достигает секунд. Голосовая связь — только в верхних зонах.</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3 class="faq-q"><button type="button" aria-expanded="false" aria-controls="faq-a6" id="faq-b6">Что происходит с данными<span class="faq-mark" aria-hidden="true"></span></button></h3>
+            <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-b6" inert><div><p>Сырые записи хранятся в архиве. Обработанные наблюдения публикуются через восемнадцать месяцев, кроме данных о безопасности и координатах уязвимых колоний.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section apply" id="apply" aria-labelledby="apply-title">
+    <div class="shell">
+      <div class="apply-grid">
+        <div class="apply-copy reveal">
+          <p class="kicker"><span class="idx">10</span><span class="rule" aria-hidden="true"></span>Запись</p>
+          <h2 id="apply-title">Оставить<br>заявку</h2>
+          <p>Расскажите, какая глубина вам нужна и зачем. Мы ответим в течение трёх рабочих дней, пришлём медицинские требования и честно скажем, если программа не подходит.</p>
+          <p class="apply-note">Форма демонстрационная: данные не отправляются и не сохраняются.</p>
+        </div>
+        <div class="apply-form-wrap reveal">
+          <form class="apply-form" id="apply-form" novalidate>
+            <div class="field">
+              <label for="f-name">Имя</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" placeholder="Как к вам обращаться" aria-describedby="e-name" required>
+              <p class="field-error" id="e-name" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="f-email">Email</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="e-email" required>
+              <p class="field-error" id="e-email" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="f-program">Программа</label>
+              <div class="select-wrap">
+                <select id="f-program" name="program" aria-describedby="e-program" required>
+                  <option value="">Выберите глубину</option>
+                  <option>Слой 0 — 400 м</option>
+                  <option>Тихая середина — 4 200 м</option>
+                  <option>Предел — 10 935 м</option>
+                </select>
+              </div>
+              <p class="field-error" id="e-program" aria-live="polite"></p>
+            </div>
+            <button class="btn apply-submit magnetic" type="submit"><span>Отправить заявку</span></button>
+            <p class="form-foot">Нажимая кнопку, вы подтверждаете, что прочитали условия программы. Поля проверяются на месте.</p>
+          </form>
+          <div class="form-success" id="form-success" hidden tabindex="-1" role="status" aria-live="polite">
+            <p class="label">Заявка зафиксирована</p>
+            <h3>Спасибо. Глубина ждёт.</h3>
+            <p>Это демонстрационная форма: данные никуда не ушли. В реальной станции с вами связались бы в течение трёх рабочих дней.</p>
+            <button class="text-btn" id="form-again" type="button">Заполнить ещё одну</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="shell">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true"></span>
+        <p>АБИССАЛЬ</p>
+        <span>Частная глубоководная станция и программа экспедиций.</span>
+      </div>
+      <nav class="footer-nav" aria-label="Навигация в подвале">
+        <div><p class="label">Разделы</p><a href="#manifest">Манифест</a><a href="#zone-01">Зоны</a><a href="#sonar">Сонар</a><a href="#expeditions">Экспедиции</a></div>
+        <div><p class="label">Связь</p><a href="mailto:expedition@abyssal.station">expedition@abyssal.station</a><a href="tel:+16715550119">+1 671 555 01 19</a><span>Пн—Пт, 09:00—18:00 (ChST)</span></div>
+        <div><p class="label">Координаты</p><span>11°22′ с. ш.</span><span>142°35′ в. д.</span><span>Марианская впадина</span></div>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2027 АБИССАЛЬ</span>
+      <span>Проект вымышлен: названия, люди и организмы придуманы.</span>
+      <a href="#top">Наверх<span class="arr arr--up" aria-hidden="true"></span></a>
+    </div>
+  </div>
+</footer>
+
+<script src="world.js" defer></script>
+<script src="audio.js" defer></script>
+<script src="main.js" defer></script>
+</body>
+</html>
